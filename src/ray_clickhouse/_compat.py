@@ -9,14 +9,14 @@ from typing import Any
 
 import pyarrow as pa
 import ray
+from packaging.version import InvalidVersion, Version
 from ray.data.block import BlockAccessor, BlockMetadata
 from ray.data.datasource import ReadTask
 
 from ray_clickhouse._errors import ConfigurationError
 from ray_clickhouse._predicates import PredicateNode
 
-_MIN_RAY = (2, 55, 0)
-_MAX_RAY = (2, 60, 0)
+_MIN_RAY = Version("2.55.0")
 _RAY_VERSION = ray.__version__
 _FINAL = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:\+[A-Za-z0-9]+(?:[._-][A-Za-z0-9]+)*)?$")
 
@@ -98,14 +98,16 @@ def empty_projection(table: pa.Table) -> pa.Table:
 
 
 def ensure_supported_ray_version() -> None:
-    """Reject Ray versions outside the verified final-release window."""
-    match = _FINAL.fullmatch(_RAY_VERSION)
-    version = tuple(int(part) for part in match.groups()) if match is not None else ()
-    if not _MIN_RAY <= version < _MAX_RAY:
+    """Require the minimum Ray version declared by the package."""
+    try:
+        version = Version(_RAY_VERSION)
+    except InvalidVersion as exc:
         raise ConfigurationError(
-            "ray-clickhouse supports final Ray releases >=2.55,<2.60; "
-            "PEP 440 local build suffixes are allowed, but prerelease, dev, and "
-            f"post-release builds are unsupported; found Ray {_RAY_VERSION!r}"
+            f"Ray >=2.55 required; invalid version {_RAY_VERSION!r}"
+        ) from exc
+    if version < _MIN_RAY:
+        raise ConfigurationError(
+            f"ray-clickhouse requires Ray >=2.55; found Ray {_RAY_VERSION!r}"
         )
 
 
@@ -119,8 +121,8 @@ def make_read_task(
     parameters = inspect.signature(ReadTask).parameters
     if "schema" not in parameters:
         raise ConfigurationError(
-            "installed Ray ReadTask lacks required schema support within the final "
-            "Ray >=2.55,<2.60 compatibility window"
+            "installed Ray ReadTask lacks required schema support within the "
+            "Ray >=2.55 dependency range"
         )
     kwargs: dict[str, Any] = {
         "read_fn": read_fn,

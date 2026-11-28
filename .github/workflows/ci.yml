@@ -80,6 +80,8 @@ jobs:
             ray: "2.58.0"
           - python: "3.12"
             ray: "2.59.0"
+          - python: "3.12"
+            ray: "2.60.0"
           - python: "3.10"
             ray: "2.59.0"
           - python: "3.11"
@@ -107,6 +109,31 @@ jobs:
       - run: >-
           .venv/bin/python -m pytest tests/unit tests/contract
           --cov=ray_clickhouse --cov-report=term-missing
+        env:
+          RAY_ENABLE_UV_RUN_RUNTIME_ENV: "0"
+          RAY_USAGE_STATS_ENABLED: "0"
+
+  latest-ray:
+    name: Python 3.12 / latest stable Ray
+    needs: candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.candidate.outputs.sha }}
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        with:
+          python-version: "3.12"
+      - run: uv venv --python 3.12
+      - run: uv pip install 'ray[data]'
+      - name: Install project with the latest Ray pinned
+        run: |
+          ray_version="$(.venv/bin/python -c 'import importlib.metadata; print(importlib.metadata.version("ray"))')"
+          echo "Testing Ray ${ray_version}"
+          uv pip install -e '.[dev]' "ray[data]==${ray_version}"
+      - run: .venv/bin/python -m pytest tests/unit tests/contract
         env:
           RAY_ENABLE_UV_RUN_RUNTIME_ENV: "0"
           RAY_USAGE_STATS_ENABLED: "0"
@@ -196,6 +223,34 @@ jobs:
         with:
           name: clickhouse-26.8-integration
           path: artifacts/it
+          if-no-files-found: error
+          retention-days: 90
+
+  clickhouse-ray260-it:
+    name: ClickHouse 26.8 / Ray 2.60.0 integration
+    needs: candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.candidate.outputs.sha }}
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        with:
+          python-version: "3.12"
+      - run: uv venv --python 3.12
+      - run: uv pip install -e ".[dev]" "ray[data]==2.60.0"
+      - name: Run ClickHouse integration
+        run: ./scripts/run_clickhouse_it.sh
+        env:
+          RAY_CLICKHOUSE_IT_ARTIFACT_DIR: artifacts/it-ray260
+      - name: Upload ClickHouse integration evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: clickhouse-26.8-ray260-integration
+          path: artifacts/it-ray260
           if-no-files-found: error
           retention-days: 90
 
@@ -364,7 +419,7 @@ jobs:
       github.workflow_ref ==
       'jiangxt2/ray-clickhouse/.github/workflows/ci.yml@refs/heads/master' &&
       needs.candidate.outputs.formal == 'true'
-    needs: [candidate, unit, quality, docs, docs-linkcheck, clickhouse-it, ray-cluster-it, predicate-ray258-it, package-build, package-smoke]
+    needs: [candidate, unit, latest-ray, quality, docs, docs-linkcheck, clickhouse-it, clickhouse-ray260-it, ray-cluster-it, predicate-ray258-it, package-build, package-smoke]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

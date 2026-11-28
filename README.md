@@ -300,9 +300,9 @@ zero-valued success. MaterializedView reads are not part of the supported capabi
 
 ## Compatibility
 
-`ray-clickhouse` supports final Ray releases `>=2.55,<2.60` on Python 3.10–3.13.
-Prerelease, development, and post-release Ray builds are rejected. PEP 440 local build
-suffixes are allowed. Pandas is resolved through `ray[data]`; it is not an independent
+`ray-clickhouse` requires Ray releases `>=2.55` on Python 3.10–3.13. The matrix below
+lists the tested versions; newer versions must satisfy the same Ray API contracts.
+CI also checks the latest stable Ray release. Pandas is resolved through `ray[data]`; it is not an independent
 `ray-clickhouse` compatibility promise.
 
 | Python | Ray | Verification |
@@ -311,7 +311,8 @@ suffixes are allowed. Pandas is resolved through `ray[data]`; it is not an indep
 | 3.12 | 2.56.1 | Unit and public-contract tests |
 | 3.12 | 2.57.0 | Unit and public-contract tests |
 | 3.12 | 2.58.0 | Unit and public-contract tests for the previous minor |
-| 3.12 | 2.59.0 | Unit, public-contract, and package tests |
+| 3.12 | 2.59.0 | Unit, public-contract, package, and ClickHouse integration tests |
+| 3.12 | 2.60.0 | Unit, public-contract, and ClickHouse integration tests |
 | 3.10 | 2.59.0 | Unit, public-contract, and wheel tests |
 | 3.11 | 2.59.0 | Unit, public-contract, and wheel tests |
 | 3.13 | 2.59.0 | Unit, public-contract, and wheel tests |
@@ -339,5 +340,5 @@ make -C doc linkcheck
 
 ClickHouse and multi-node Ray integration commands remain available in the repository,
 but they are required only when the affected production or infrastructure behavior changes.
-The pinned infrastructure baselines are ClickHouse 26.8.1.2041 and a Ray 2.59.0/Python 3.12
-three-node runtime.
+The single-node integration jobs use ClickHouse 26.8.1.2041 with Python 3.12 and Ray
+2.59.0 or 2.60.0. The pinned three-node Ray runtime uses 2.59.0 and Python 3.12.

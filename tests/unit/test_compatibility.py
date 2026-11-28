@@ -55,14 +55,19 @@ def test_repository_compatibility_contracts_match() -> None:
             "full SHA",
         ),
         (1, "| 3.11 | 2.59.0 |", "| 3.14 | 2.59.0 |", "README matrix"),
-        (2, '"ray[data]>=2.55,<2.60"', '"ray[data]>=2.55,<2.61"', "Ray dependency"),
+        (2, '"ray[data]>=2.55"', '"ray[data]>=2.55,<2.61"', "Ray dependency"),
         (
             2,
             '"Programming Language :: Python :: 3.13"',
             '"Programming Language :: Python :: 3.14"',
             "Python classifiers",
         ),
-        (3, "_MAX_RAY = (2, 60, 0)", "_MAX_RAY = (2, 61, 0)", "maximum Ray version"),
+        (
+            3,
+            '_MIN_RAY = Version("2.55.0")',
+            '_MIN_RAY = Version("2.56.0")',
+            "minimum Ray version",
+        ),
     ),
 )
 def test_compatibility_checker_rejects_drift(
@@ -357,9 +362,15 @@ def test_compatibility_checker_requires_release_readiness_jobs(
             "candidate-record job",
         ),
         (
+            "clickhouse-ray260-it",
+            '"ray[data]==2.60.0"',
+            '"ray[data]==2.59.0"',
+            "clickhouse-ray260-it job",
+        ),
+        (
             "candidate-record",
-            "needs: [candidate, unit, quality, docs, docs-linkcheck, "
-            "clickhouse-it, ray-cluster-it, predicate-ray258-it, "
+            "needs: [candidate, unit, latest-ray, quality, docs, docs-linkcheck, "
+            "clickhouse-it, clickhouse-ray260-it, ray-cluster-it, predicate-ray258-it, "
             "package-build, package-smoke]",
             "needs: [candidate, unit, quality, package-build, package-smoke]",
             "candidate-record job",
