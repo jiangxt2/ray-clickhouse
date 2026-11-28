@@ -164,13 +164,15 @@ def test_cached_local_sources_are_projected_independently(projected_source):
     assert source._planning_snapshot is narrow._local_sources[0]._planning_snapshot
 
 
-def test_unverified_projection_keeps_legacy_capability():
+def test_missing_projection_interface_disables_capability():
     with patch(
         "ray_clickhouse.datasource.supports_v1_projection_pushdown", return_value=False
     ):
         source = ClickHouseDatasource(_config())
         assert not source.supports_projection_pushdown()
-        with pytest.raises(ConfigurationError, match="unverified"):
+        with pytest.raises(
+            ConfigurationError, match="required V1 projection interfaces"
+        ):
             source.apply_projection({"id": "id"})
         assert source.get_projection_map() is None
 

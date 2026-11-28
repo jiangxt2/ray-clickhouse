@@ -225,7 +225,7 @@ class ClickHouseDatasource(Datasource):
     ) -> ClickHouseDatasource:
         """Clone the scan without changing another Dataset branch or its metadata."""
         if not self.supports_projection_pushdown():
-            raise ConfigurationError("V1 projection is unverified on this Ray release")
+            raise ConfigurationError("Ray lacks the required V1 projection interfaces")
         snapshot = self._ensure_planning_snapshot()
         available = self._selected_columns(snapshot)
         columns = (

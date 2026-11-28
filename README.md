@@ -63,9 +63,9 @@ classes are internal and are not independent compatibility promises.
 
 ## Native Dataset predicate filtering
 
-On verified Ray 2.58.0 and 2.59.0 releases, table reads can push a restricted
-`Dataset.filter(expr=...)` expression into ClickHouse automatically. Other
-supported Ray releases retain Ray-side filtering. Query mode is unchanged.
+When Ray provides the required public predicate interfaces, table reads can push a
+restricted `Dataset.filter(expr=...)` expression into ClickHouse automatically.
+If the interfaces are unavailable, Ray retains filtering. Query mode is unchanged.
 
 ```python
 from ray.data.expressions import col
@@ -167,15 +167,15 @@ for metadata priorities and fallback boundaries.
 
 ## Dataset column selections
 
-On Ray 2.58.0 and 2.59.0, table reads automatically push eligible
+When Ray provides the required public projection interfaces, table reads push eligible
 `dataset.select_columns([...])` operations into the ClickHouse data-query SELECT
 list through the V1 Datasource contract. Explicit `columns=` still defines the
 initial visible columns. Explicit selections also limit schema discovery's Arrow
 probe to those columns, allowing supported fields to be read from a table with
 unrelated unsupported types. Requested unsupported columns still fail explicitly.
 Repeated selections preserve their requested order and
-do not change sibling Dataset branches. Other supported Ray versions retain
-Ray-side selection; the dependency window is unchanged.
+do not change sibling Dataset branches. Ray retains selection if the required
+interfaces are unavailable.
 
 Filters, order keys and physical split metadata remain available even when those
 columns are absent from the output. Empty selections preserve Ray's native row
