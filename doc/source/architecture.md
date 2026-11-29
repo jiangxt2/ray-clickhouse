@@ -8,7 +8,7 @@ The driver discovers schema and engine capabilities and constructs immutable tas
 
 ## V1 projection pushdown
 
-Verified Ray versions can push Dataset column selections into table scans using
+Ray can push Dataset column selections into table scans when it provides
 the public Datasource projection hooks. Each application returns a clone with an
 ordered identity projection, bounded by the explicit source `columns` and earlier
 selections. Renaming and expression evaluation remain Ray operations.
@@ -49,8 +49,8 @@ Reads yield bounded Arrow blocks controlled by `batch_rows` and `batch_bytes`. A
 
 ### Native predicate pushdown
 
-Verified Ray 2.58.0 and 2.59.0 table datasources implement the native predicate
-acceptance contract. Ray nodes are decoded only in `_compat.py` into immutable
+The table datasource advertises native predicate pushdown when Ray provides the
+required public hooks and expression nodes. Ray nodes are decoded in `_compat.py` into immutable
 connector nodes. A pure compiler validates the source declaration, Arrow field,
 literal type and range before producing bound SQL. There is no private Ray
 runtime import or SQL parsing of expression repr strings.

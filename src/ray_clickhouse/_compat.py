@@ -3,31 +3,67 @@
 from __future__ import annotations
 
 import inspect
-import re
 from collections.abc import Callable, Iterable, Mapping
+from importlib import import_module
 from typing import Any
 
 import pyarrow as pa
 import ray
+from packaging.version import InvalidVersion, Version
 from ray.data.block import BlockAccessor, BlockMetadata
-from ray.data.datasource import ReadTask
+from ray.data.datasource import Datasource, ReadTask
 
 from ray_clickhouse._errors import ConfigurationError
 from ray_clickhouse._predicates import PredicateNode
 
-_MIN_RAY = (2, 55, 0)
-_MAX_RAY = (2, 60, 0)
+_MIN_RAY = Version("2.57.0")
 _RAY_VERSION = ray.__version__
-_FINAL = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:\+[A-Za-z0-9]+(?:[._-][A-Za-z0-9]+)*)?$")
+
+
+def _has_hooks(hooks: tuple[tuple[str, int], ...]) -> bool:
+    for name, count in hooks:
+        method = getattr(Datasource, name, None)
+        if not _accepts_positional(method, count):
+            return False
+    return True
+
+
+def _accepts_positional(method: Any, count: int) -> bool:
+    if not callable(method):
+        return False
+    try:
+        inspect.signature(method).bind(*([None] * count))
+    except (TypeError, ValueError):
+        return False
+    return True
 
 
 def supports_predicate_pushdown() -> bool:
-    """Enable only expression/rejection contracts verified on both baselines."""
-    match = _FINAL.fullmatch(_RAY_VERSION)
-    return match is not None and tuple(int(v) for v in match.groups()) in {
-        (2, 58, 0),
-        (2, 59, 0),
-    }
+    """Check the public predicate hooks and expression nodes used by the decoder."""
+    if not _has_hooks(
+        (
+            ("supports_predicate_pushdown", 1),
+            ("get_current_predicate", 1),
+            ("apply_predicate", 2),
+        )
+    ):
+        return False
+    try:
+        nodes = import_module("ray.data.expressions")
+    except ModuleNotFoundError as exc:
+        if exc.name == "ray.data.expressions":
+            return False
+        raise
+    return all(
+        isinstance(getattr(nodes, name, None), type)
+        for name in (
+            "BinaryExpr",
+            "ColumnExpr",
+            "LiteralExpr",
+            "Operation",
+            "UnaryExpr",
+        )
+    )
 
 
 def decode_predicate(expression: Any) -> PredicateNode | None:
@@ -81,12 +117,14 @@ def combine_predicates(previous: Any, expression: Any) -> Any:
 
 
 def supports_v1_projection_pushdown() -> bool:
-    """Enable only the verified V1 projection and empty-block contracts."""
-    match = _FINAL.fullmatch(_RAY_VERSION)
-    return match is not None and tuple(int(p) for p in match.groups()) in {
-        (2, 58, 0),
-        (2, 59, 0),
-    }
+    """Check public projection hooks and the block selection interface."""
+    return _has_hooks(
+        (
+            ("supports_projection_pushdown", 1),
+            ("get_projection_map", 1),
+            ("apply_projection", 2),
+        )
+    ) and _accepts_positional(getattr(BlockAccessor, "select", None), 2)
 
 
 def empty_projection(table: pa.Table) -> pa.Table:
@@ -98,14 +136,16 @@ def empty_projection(table: pa.Table) -> pa.Table:
 
 
 def ensure_supported_ray_version() -> None:
-    """Reject Ray versions outside the verified final-release window."""
-    match = _FINAL.fullmatch(_RAY_VERSION)
-    version = tuple(int(part) for part in match.groups()) if match is not None else ()
-    if not _MIN_RAY <= version < _MAX_RAY:
+    """Require the minimum Ray version declared by the package."""
+    try:
+        version = Version(_RAY_VERSION)
+    except InvalidVersion as exc:
         raise ConfigurationError(
-            "ray-clickhouse supports final Ray releases >=2.55,<2.60; "
-            "PEP 440 local build suffixes are allowed, but prerelease, dev, and "
-            f"post-release builds are unsupported; found Ray {_RAY_VERSION!r}"
+            f"Ray >=2.57.0 required; invalid version {_RAY_VERSION!r}"
+        ) from exc
+    if version < _MIN_RAY:
+        raise ConfigurationError(
+            f"ray-clickhouse requires Ray >=2.57.0; found Ray {_RAY_VERSION!r}"
         )
 
 
@@ -119,8 +159,8 @@ def make_read_task(
     parameters = inspect.signature(ReadTask).parameters
     if "schema" not in parameters:
         raise ConfigurationError(
-            "installed Ray ReadTask lacks required schema support within the final "
-            "Ray >=2.55,<2.60 compatibility window"
+            "installed Ray ReadTask lacks required schema support within the "
+            "Ray >=2.57.0 dependency range"
         )
     kwargs: dict[str, Any] = {
         "read_fn": read_fn,

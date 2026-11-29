@@ -10,43 +10,59 @@ from ray_clickhouse import _compat
 from ray_clickhouse._errors import ConfigurationError
 
 
-@pytest.mark.parametrize(
-    ("version", "supported"),
-    [
-        ("2.55.0", False),
-        ("2.56.1", False),
-        ("2.57.0", False),
-        ("2.58.0", True),
-        ("2.59.0", True),
-        ("2.59.0+local.1", True),
-        ("2.58.1", False),
-        ("2.60.0", False),
-        ("2.59.0rc1", False),
-    ],
-)
-def test_projection_contract_is_enabled_only_on_verified_versions(
-    monkeypatch, version, supported
-):
+@pytest.mark.parametrize("version", ["2.57.0", "2.60.0", "3.0.0rc1"])
+def test_projection_capability_depends_on_public_hooks(monkeypatch, version):
+    class ProjectionSource:
+        def supports_projection_pushdown(self):
+            return False
+
+        def get_projection_map(self):
+            return None
+
+        def apply_projection(self, projection_map):
+            return self
+
+    class Accessor:
+        def select(self, columns):
+            return columns
+
     monkeypatch.setattr(_compat, "_RAY_VERSION", version)
-    assert _compat.supports_v1_projection_pushdown() is supported
+    monkeypatch.setattr(_compat, "Datasource", ProjectionSource)
+    monkeypatch.setattr(_compat, "BlockAccessor", Accessor)
+    assert _compat.supports_v1_projection_pushdown()
+    monkeypatch.delattr(Accessor, "select")
+    assert not _compat.supports_v1_projection_pushdown()
+    monkeypatch.setattr(
+        Accessor, "select", lambda self, columns: columns, raising=False
+    )
+    monkeypatch.setattr(ProjectionSource, "apply_projection", lambda self, wrong: self)
+    assert _compat.supports_v1_projection_pushdown()
+    monkeypatch.setattr(
+        ProjectionSource, "apply_projection", lambda self, value, extra: self
+    )
+    assert not _compat.supports_v1_projection_pushdown()
+    monkeypatch.delattr(ProjectionSource, "apply_projection")
+    assert not _compat.supports_v1_projection_pushdown()
 
 
 @pytest.mark.parametrize(
     "version",
     (
-        "2.55.0",
-        "2.56.1",
         "2.57.0",
         "2.58.0",
         "2.58.0+local.1",
         "2.58.0+vendor-build_2",
         "2.59.0",
         "2.59.0+vendor.1",
+        "2.60.0",
+        "3.0.0",
+        "2.58.0rc1",
+        "2.58.0.dev0",
+        "2.58.0.post1",
+        "2.58",
     ),
 )
-def test_supported_final_ray_versions(
-    monkeypatch: pytest.MonkeyPatch, version: str
-) -> None:
+def test_supported_ray_versions(monkeypatch: pytest.MonkeyPatch, version: str) -> None:
     monkeypatch.setattr(_compat, "_RAY_VERSION", version)
     _compat.ensure_supported_ray_version()
 
@@ -54,12 +70,9 @@ def test_supported_final_ray_versions(
 @pytest.mark.parametrize(
     "version",
     (
-        "2.54.9",
-        "2.60.0",
-        "2.58.0rc1",
-        "2.58.0.dev0",
-        "2.58.0.post1",
-        "2.58",
+        "2.55.0",
+        "2.56.1",
+        "2.57.0rc1",
         "2.58.0+bad..suffix",
     ),
 )
@@ -67,7 +80,7 @@ def test_unsupported_ray_versions_fail_closed(
     monkeypatch: pytest.MonkeyPatch, version: str
 ) -> None:
     monkeypatch.setattr(_compat, "_RAY_VERSION", version)
-    with pytest.raises(ConfigurationError, match=r">=2\.55,<2\.60"):
+    with pytest.raises(ConfigurationError, match=r">=2\.57\.0"):
         _compat.ensure_supported_ray_version()
 
 

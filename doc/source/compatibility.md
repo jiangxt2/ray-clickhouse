@@ -5,13 +5,13 @@
 | Component | Supported range |
 | --- | --- |
 | Python | `>=3.10,<3.14` |
-| Ray | Final releases `>=2.55,<2.60` |
+| Ray | `>=2.57.0` |
 | PyArrow | `>=19,<20` |
 | clickhouse-connect | `>=1.5,<1.6` with Arrow support |
 
-Prerelease, development, and post-release Ray builds are rejected. PEP 440 local Ray build suffixes are accepted. Pandas is resolved through `ray[data]` and is not an independent compatibility promise.
+The package requires Ray `>=2.57.0`; CI checks the versions below and the latest stable Ray release. Versions outside the tested matrix must satisfy the same Ray API contracts. Pandas is resolved through `ray[data]` and is not an independent compatibility promise.
 
-The primary current baseline is Python 3.12, Ray 2.59.0, PyArrow 19, and ClickHouse 26.8.1.2041. Python 3.10–3.13 and Ray 2.55.0, 2.56.1, 2.57.0, 2.58.0, and 2.59.0 are covered by the repository CI matrix.
+The single-node integration CI tests ClickHouse 26.8.1.2041 with Python 3.12, PyArrow 19, and Ray 2.59.0 or 2.60.0. Python 3.10–3.13 and Ray 2.57.0, 2.58.0, 2.59.0, and 2.60.0 are covered by the repository CI matrix.
 
 ## Public compatibility contract
 
@@ -19,18 +19,16 @@ The package root exports `read_clickhouse()`, `write_clickhouse()`, `WriteReceip
 
 Ray's `ReadTask` and Datasink lifecycle are DeveloperAPI contracts. Version-specific adaptation remains isolated in `_compat.py`; the connector does not import Ray internal modules.
 
-Native Dataset predicate pushdown is enabled only for verified Ray 2.58.0 and
-2.59.0 (including accepted local build suffixes). Other supported final versions
-retain existing reads and residual filtering until their expression/rejection
-contract is verified. This does not narrow the package's read/write version range.
+Native Dataset predicate pushdown is enabled when Ray provides the public predicate
+hooks and expression nodes required by the connector. Otherwise Ray retains filtering.
 The Ray 2.58 container job covers only the new predicate protocol and Distributed
 cases on ClickHouse 26.8; the existing Ray 2.59 server matrix covers the distributed
 suite. Query sources retain Ray-side expression filtering. See the architecture
 section for the inherited `limit().filter()` ordering limitation.
 
-Automatic V1 table-read projection pushdown is enabled on Ray 2.58.0 and 2.59.0
-(including accepted local-build suffixes). Other supported releases retain the
-existing Ray-side column selection behavior. The verified projection contract
+Automatic V1 table-read projection pushdown is enabled when the required public
+projection and block-selection interfaces are available. Otherwise Ray retains
+column selection. The projection contract
 includes column ordering, independent Dataset branches and native empty-projection
 row counts through the public `BlockAccessor` API. Query reads do not opt in.
 

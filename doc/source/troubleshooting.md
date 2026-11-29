@@ -2,7 +2,7 @@
 
 ## Unsupported Ray version
 
-Install a final Ray release in `>=2.55,<2.60`. Prerelease, development, and post-release builds are intentionally rejected.
+Install Ray `>=2.57.0`. Check the compatibility matrix for tested versions and ensure the installed release provides the required Ray Data APIs.
 
 ## Authentication and permission errors
 

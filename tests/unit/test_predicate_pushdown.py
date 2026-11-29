@@ -32,8 +32,27 @@ def schema(declaration="Nullable(Int64)", dtype=None):
 
 
 @pytest.fixture(autouse=True)
-def verified_ray(monkeypatch):
-    monkeypatch.setattr(_compat, "_RAY_VERSION", "2.59.0")
+def predicate_interfaces(monkeypatch):
+    class PredicateSource:
+        def supports_predicate_pushdown(self):
+            return False
+
+        def get_current_predicate(self):
+            return None
+
+        def apply_predicate(self, predicate_expr):
+            return self
+
+        def supports_projection_pushdown(self):
+            return False
+
+        def get_projection_map(self):
+            return None
+
+        def apply_projection(self, projection_map):
+            return self
+
+    monkeypatch.setattr(_compat, "Datasource", PredicateSource)
 
 
 def compiled(expr, plan=None, native=True):
@@ -159,20 +178,42 @@ def test_decoder_rejects_unknown_children_and_bounded_traversal():
     assert compile_predicate(node, schema(), native=True) is None
 
 
-@pytest.mark.parametrize(
-    "version,expected",
-    [
-        ("2.55.0", False),
-        ("2.57.0", False),
-        ("2.58.0", True),
-        ("2.59.0+local.1", True),
-        ("2.59.1", False),
-        ("2.59.0rc1", False),
-    ],
-)
-def test_exact_feature_version_gate(monkeypatch, version, expected):
+@pytest.mark.parametrize("version", ["2.57.0", "2.60.0", "3.0.0rc1"])
+def test_predicate_capability_depends_on_public_interfaces(monkeypatch, version):
     monkeypatch.setattr(_compat, "_RAY_VERSION", version)
-    assert _compat.supports_predicate_pushdown() is expected
+    monkeypatch.setattr(_compat, "_has_hooks", lambda hooks: True)
+    assert _compat.supports_predicate_pushdown()
+    monkeypatch.setattr(_compat, "_has_hooks", lambda hooks: False)
+    assert not _compat.supports_predicate_pushdown()
+
+
+def test_predicate_capability_requires_expression_nodes(monkeypatch):
+    monkeypatch.setattr(_compat, "_has_hooks", lambda hooks: True)
+    monkeypatch.setattr(_compat, "import_module", lambda name: SimpleNamespace())
+    assert not _compat.supports_predicate_pushdown()
+    assert _compat.decode_predicate(object()) is None
+
+
+def test_missing_expression_module_disables_predicates(monkeypatch):
+    monkeypatch.setattr(_compat, "_has_hooks", lambda hooks: True)
+
+    def missing_module(name):
+        raise ModuleNotFoundError(name=name)
+
+    monkeypatch.setattr(_compat, "import_module", missing_module)
+    assert not _compat.supports_predicate_pushdown()
+
+
+def test_unrelated_expression_import_error_is_not_suppressed(monkeypatch):
+    monkeypatch.setattr(_compat, "_has_hooks", lambda hooks: True)
+
+    def missing_dependency(name):
+        raise ModuleNotFoundError(name="other_dependency")
+
+    monkeypatch.setattr(_compat, "import_module", missing_dependency)
+    with pytest.raises(ModuleNotFoundError) as error:
+        _compat.supports_predicate_pushdown()
+    assert error.value.name == "other_dependency"
 
 
 def test_ambiguous_user_sql_retains_legacy_behavior():

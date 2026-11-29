@@ -10,18 +10,17 @@ from typing import TypeVar
 REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
 
 EXPECTED_MATRIX = (
-    ("3.12", "2.55.0"),
-    ("3.12", "2.56.1"),
     ("3.12", "2.57.0"),
     ("3.12", "2.58.0"),
     ("3.12", "2.59.0"),
+    ("3.12", "2.60.0"),
     ("3.10", "2.59.0"),
     ("3.11", "2.59.0"),
     ("3.13", "2.59.0"),
 )
 EXPECTED_PACKAGE_PYTHONS = ("3.10", "3.11", "3.12", "3.13")
 EXPECTED_PYTHON_RANGE = ">=3.10,<3.14"
-EXPECTED_RAY_RANGE = ">=2.55,<2.60"
+EXPECTED_RAY_RANGE = ">=2.57.0"
 
 _JOB_PATTERN_TEMPLATE = r"(?ms)^  {job}:\n(?P<body>.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)"
 _STEP_PATTERN_TEMPLATE = (
@@ -140,10 +139,8 @@ def validate_compatibility_texts(
         errors.append(f"README Ray range must be {EXPECTED_RAY_RANGE}")
     if "Python 3.10–3.13" not in readme:
         errors.append(f"README Python range must be {EXPECTED_PYTHON_RANGE}")
-    if "_MIN_RAY = (2, 55, 0)" not in compatibility_module:
-        errors.append("compatibility module minimum Ray version must be 2.55.0")
-    if "_MAX_RAY = (2, 60, 0)" not in compatibility_module:
-        errors.append("compatibility module maximum Ray version must be 2.60.0")
+    if '_MIN_RAY = Version("2.57.0")' not in compatibility_module:
+        errors.append("compatibility module minimum Ray version must be 2.57.0")
 
     required_workflow_fragments = (
         "workflow_call:",
@@ -175,6 +172,12 @@ def validate_compatibility_texts(
             "--cov=ray_clickhouse --cov-report=term-missing",
             'RAY_ENABLE_UV_RUN_RUNTIME_ENV: "0"',
             'RAY_USAGE_STATS_ENABLED: "0"',
+        ),
+        "latest-ray": (
+            "needs: candidate",
+            shared_candidate_ref,
+            "uv pip install 'ray[data]'",
+            ".venv/bin/python -m pytest tests/unit tests/contract",
         ),
         "quality": (
             "needs: candidate",
@@ -213,6 +216,14 @@ def validate_compatibility_texts(
             "- name: Run ClickHouse integration",
             "- name: Upload ClickHouse integration evidence",
         ),
+        "clickhouse-ray260-it": (
+            "needs: candidate",
+            shared_candidate_ref,
+            'uv pip install -e ".[dev]" "ray[data]==2.60.0"',
+            "run: ./scripts/run_clickhouse_it.sh",
+            "name: clickhouse-26.8-ray260-integration",
+            "if: always()",
+        ),
         "package-build": (
             "needs: candidate",
             shared_candidate_ref,
@@ -244,8 +255,8 @@ def validate_compatibility_texts(
             "github.ref == 'refs/heads/master' &&",
             "github.workflow_ref ==",
             "jiangxt2/ray-clickhouse/.github/workflows/ci.yml@refs/heads/master",
-            "needs: [candidate, unit, quality, docs, docs-linkcheck, "
-            "clickhouse-it, ray-cluster-it, predicate-ray258-it, "
+            "needs: [candidate, unit, latest-ray, quality, docs, docs-linkcheck, "
+            "clickhouse-it, clickhouse-ray260-it, ray-cluster-it, predicate-ray258-it, "
             "package-build, package-smoke]",
             shared_candidate_ref,
             "artifact-ids: ${{ needs.package-build.outputs.artifact-id }}",

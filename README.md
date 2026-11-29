@@ -63,9 +63,9 @@ classes are internal and are not independent compatibility promises.
 
 ## Native Dataset predicate filtering
 
-On verified Ray 2.58.0 and 2.59.0 releases, table reads can push a restricted
-`Dataset.filter(expr=...)` expression into ClickHouse automatically. Other
-supported Ray releases retain Ray-side filtering. Query mode is unchanged.
+When Ray provides the required public predicate interfaces, table reads can push a
+restricted `Dataset.filter(expr=...)` expression into ClickHouse automatically.
+If the interfaces are unavailable, Ray retains filtering. Query mode is unchanged.
 
 ```python
 from ray.data.expressions import col
@@ -167,15 +167,15 @@ for metadata priorities and fallback boundaries.
 
 ## Dataset column selections
 
-On Ray 2.58.0 and 2.59.0, table reads automatically push eligible
+When Ray provides the required public projection interfaces, table reads push eligible
 `dataset.select_columns([...])` operations into the ClickHouse data-query SELECT
 list through the V1 Datasource contract. Explicit `columns=` still defines the
 initial visible columns. Explicit selections also limit schema discovery's Arrow
 probe to those columns, allowing supported fields to be read from a table with
 unrelated unsupported types. Requested unsupported columns still fail explicitly.
 Repeated selections preserve their requested order and
-do not change sibling Dataset branches. Other supported Ray versions retain
-Ray-side selection; the dependency window is unchanged.
+do not change sibling Dataset branches. Ray retains selection if the required
+interfaces are unavailable.
 
 Filters, order keys and physical split metadata remain available even when those
 columns are absent from the output. Empty selections preserve Ray's native row
@@ -300,18 +300,17 @@ zero-valued success. MaterializedView reads are not part of the supported capabi
 
 ## Compatibility
 
-`ray-clickhouse` supports final Ray releases `>=2.55,<2.60` on Python 3.10–3.13.
-Prerelease, development, and post-release Ray builds are rejected. PEP 440 local build
-suffixes are allowed. Pandas is resolved through `ray[data]`; it is not an independent
+`ray-clickhouse` requires Ray releases `>=2.57.0` on Python 3.10–3.13. The matrix below
+lists the tested versions; newer versions must satisfy the same Ray API contracts.
+CI also checks the latest stable Ray release. Pandas is resolved through `ray[data]`; it is not an independent
 `ray-clickhouse` compatibility promise.
 
 | Python | Ray | Verification |
 | --- | --- | --- |
-| 3.12 | 2.55.0 | Unit and public-contract tests |
-| 3.12 | 2.56.1 | Unit and public-contract tests |
 | 3.12 | 2.57.0 | Unit and public-contract tests |
 | 3.12 | 2.58.0 | Unit and public-contract tests for the previous minor |
-| 3.12 | 2.59.0 | Unit, public-contract, and package tests |
+| 3.12 | 2.59.0 | Unit, public-contract, package, and ClickHouse integration tests |
+| 3.12 | 2.60.0 | Unit, public-contract, and ClickHouse integration tests |
 | 3.10 | 2.59.0 | Unit, public-contract, and wheel tests |
 | 3.11 | 2.59.0 | Unit, public-contract, and wheel tests |
 | 3.13 | 2.59.0 | Unit, public-contract, and wheel tests |
@@ -339,5 +338,5 @@ make -C doc linkcheck
 
 ClickHouse and multi-node Ray integration commands remain available in the repository,
 but they are required only when the affected production or infrastructure behavior changes.
-The pinned infrastructure baselines are ClickHouse 26.8.1.2041 and a Ray 2.59.0/Python 3.12
-three-node runtime.
+The single-node integration jobs use ClickHouse 26.8.1.2041 with Python 3.12 and Ray
+2.59.0 or 2.60.0. The pinned three-node Ray runtime uses 2.59.0 and Python 3.12.

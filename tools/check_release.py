@@ -673,8 +673,8 @@ def validate_release_texts(
         "ci-version --github-output",
         "PACKAGE_VERSION: ${{ needs.candidate.outputs.version }}",
         "assert version('ray-clickhouse') == os.environ['PACKAGE_VERSION']",
-        "needs: [candidate, unit, quality, docs, docs-linkcheck, "
-        "clickhouse-it, ray-cluster-it, predicate-ray258-it, "
+        "needs: [candidate, unit, latest-ray, quality, docs, docs-linkcheck, "
+        "clickhouse-it, clickhouse-ray260-it, ray-cluster-it, predicate-ray258-it, "
         "package-build, package-smoke]",
         "SHA256SUMS",
         "release-candidate.json",

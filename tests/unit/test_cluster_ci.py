@@ -7,6 +7,8 @@ from urllib.error import HTTPError
 import pytest
 import yaml
 
+from tests import cluster_readiness
+
 
 def test_cluster_ci_checks_candidate_and_keeps_failure_logs():
     workflow = yaml.safe_load(
@@ -96,6 +98,120 @@ def test_predicate_compatibility_uses_a_separate_pinned_ray258_runtime():
     assert execute["env"]["RAY_CLICKHOUSE_CLUSTER_PYTEST_MARKER"] == "integration"
     assert upload["if"] == "always()"
     assert "predicate-ray258-it" in workflow["jobs"]["candidate-record"]["needs"]
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "ready"),
+    [(200, b"1\n", True), (503, b"not ready", False), (200, b"unexpected", False)],
+)
+def test_clickhouse_http_probe_checks_sql_response_and_closes(
+    monkeypatch, status, body, ready
+):
+    response = Mock(status=status)
+    response.read.return_value = body
+    connection = Mock()
+    connection.getresponse.return_value = response
+    factory = Mock(return_value=connection)
+    monkeypatch.setattr(cluster_readiness.http.client, "HTTPConnection", factory)
+
+    assert cluster_readiness._query_succeeds("ch2", 2.0) is ready
+    factory.assert_called_once_with("ch2", port=8123, timeout=2.0)
+    connection.request.assert_called_once_with("GET", "/?query=SELECT%201")
+    connection.close.assert_called_once_with()
+
+
+def test_clickhouse_http_probe_handles_connection_refusal(monkeypatch):
+    connection = Mock()
+    connection.request.side_effect = ConnectionRefusedError("not ready")
+    monkeypatch.setattr(
+        cluster_readiness.http.client, "HTTPConnection", Mock(return_value=connection)
+    )
+    assert not cluster_readiness._query_succeeds("clickhouse", 2.0)
+    connection.close.assert_called_once_with()
+
+
+class _ReadinessClock:
+    def __init__(self):
+        self.now = 0.0
+
+    def monotonic(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.now += seconds
+
+
+def test_readiness_waits_until_all_endpoints_are_ready_together(monkeypatch):
+    clock = _ReadinessClock()
+    calls = []
+
+    def probe(host, timeout):
+        calls.append(host)
+        if host == "clickhouse":
+            return calls.count(host) > 1
+        if host == "ch2":
+            return calls.count(host) != 2
+        return True
+
+    monkeypatch.setattr(cluster_readiness.time, "monotonic", clock.monotonic)
+    monkeypatch.setattr(cluster_readiness.time, "sleep", clock.sleep)
+    monkeypatch.setattr(cluster_readiness, "_query_succeeds", probe)
+
+    cluster_readiness.wait_for_clickhouse(["clickhouse", "ch2", "ch3", "ch4"])
+
+    assert calls == ["clickhouse", "ch2", "ch3", "ch4"] * 3
+    assert clock.now == 2.0
+
+
+def test_readiness_timeout_identifies_unavailable_endpoint(monkeypatch):
+    clock = _ReadinessClock()
+    monkeypatch.setattr(cluster_readiness.time, "monotonic", clock.monotonic)
+    monkeypatch.setattr(cluster_readiness.time, "sleep", clock.sleep)
+    monkeypatch.setattr(
+        cluster_readiness, "_query_succeeds", lambda host, timeout: host != "ch3"
+    )
+
+    with pytest.raises(TimeoutError, match="ClickHouse HTTP not ready: ch3"):
+        cluster_readiness.wait_for_clickhouse(
+            ["clickhouse", "ch2", "ch3", "ch4"], timeout=2
+        )
+    assert clock.now == 2.0
+
+
+def test_readiness_rejects_an_empty_host_list():
+    with pytest.raises(ValueError, match="at least one ClickHouse host"):
+        cluster_readiness.wait_for_clickhouse([])
+
+
+def test_readiness_cli_reports_timeout(monkeypatch, capsys):
+    monkeypatch.setattr(cluster_readiness.sys, "argv", ["cluster_readiness.py", "ch3"])
+    monkeypatch.setattr(
+        cluster_readiness,
+        "wait_for_clickhouse",
+        Mock(side_effect=TimeoutError("ClickHouse HTTP not ready: ch3")),
+    )
+    assert cluster_readiness.main() == 1
+    assert capsys.readouterr().err == "ClickHouse HTTP not ready: ch3\n"
+
+
+def test_cluster_runner_checks_network_readiness_before_submitting_tests():
+    root = Path(__file__).parents[2]
+    script = (root / "scripts/run_ray_cluster_it.sh").read_text()
+    start = script.index('"${compose[@]}" up --detach --wait --no-build')
+    readiness = script.index(
+        'exec -T runner python tests/cluster_readiness.py "${readiness_hosts[@]}"'
+    )
+    submit = script.index("exec -T runner ray job submit")
+    assert start < readiness < submit
+    assert "set -Eeuo pipefail" in script
+    assert "readiness_hosts=(clickhouse)" in script
+    assert (
+        '"${RAY_CLICKHOUSE_CLUSTER_COMPOSE_EXTRA:-}" == '
+        '"docker/distributed/compose.yaml"' in script
+    )
+    assert "readiness_hosts+=(ch2 ch3 ch4)" in script
+    assert 'tee "$artifact_dir/cluster-readiness.log"' in script
+    assert "COPY tests ./tests" in (root / "docker/ray/Dockerfile").read_text()
 
 
 @pytest.mark.parametrize(

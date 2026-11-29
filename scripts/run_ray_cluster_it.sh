@@ -147,6 +147,15 @@ env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY \
     -u http_proxy -u https_proxy -u all_proxy \
     "${compose[@]}" up --detach --wait --no-build
 
+readiness_hosts=(clickhouse)
+if [[ "${RAY_CLICKHOUSE_CLUSTER_COMPOSE_EXTRA:-}" == "docker/distributed/compose.yaml" ]]; then
+    readiness_hosts+=(ch2 ch3 ch4)
+fi
+env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY \
+    -u http_proxy -u https_proxy -u all_proxy \
+    "${compose[@]}" exec -T runner python tests/cluster_readiness.py "${readiness_hosts[@]}" \
+    2>&1 | tee "$artifact_dir/cluster-readiness.log"
+
 set -o pipefail
 runtime_env_json='{"env_vars":{"RAY_CLICKHOUSE_IT_HOST":"clickhouse","RAY_CLICKHOUSE_IT_PORT":"8123","RAY_CLICKHOUSE_IT_DATABASE":"ray_clickhouse_it","RAY_CLICKHOUSE_IT_RAY_ADDRESS":"10.250.0.10:6379","RAY_CLICKHOUSE_IT_MIN_NODES":"3","RAY_CLICKHOUSE_IT_DISTRIBUTED":"1","PYTHONPATH":"./src:./tests","RAY_USAGE_STATS_ENABLED":"0"}}'
 pytest_targets=("$@")
