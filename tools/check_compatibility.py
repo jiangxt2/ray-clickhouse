@@ -10,8 +10,6 @@ from typing import TypeVar
 REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
 
 EXPECTED_MATRIX = (
-    ("3.12", "2.55.0"),
-    ("3.12", "2.56.1"),
     ("3.12", "2.57.0"),
     ("3.12", "2.58.0"),
     ("3.12", "2.59.0"),
@@ -22,7 +20,7 @@ EXPECTED_MATRIX = (
 )
 EXPECTED_PACKAGE_PYTHONS = ("3.10", "3.11", "3.12", "3.13")
 EXPECTED_PYTHON_RANGE = ">=3.10,<3.14"
-EXPECTED_RAY_RANGE = ">=2.55"
+EXPECTED_RAY_RANGE = ">=2.57.0"
 
 _JOB_PATTERN_TEMPLATE = r"(?ms)^  {job}:\n(?P<body>.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)"
 _STEP_PATTERN_TEMPLATE = (
@@ -141,8 +139,8 @@ def validate_compatibility_texts(
         errors.append(f"README Ray range must be {EXPECTED_RAY_RANGE}")
     if "Python 3.10–3.13" not in readme:
         errors.append(f"README Python range must be {EXPECTED_PYTHON_RANGE}")
-    if '_MIN_RAY = Version("2.55.0")' not in compatibility_module:
-        errors.append("compatibility module minimum Ray version must be 2.55.0")
+    if '_MIN_RAY = Version("2.57.0")' not in compatibility_module:
+        errors.append("compatibility module minimum Ray version must be 2.57.0")
 
     required_workflow_fragments = (
         "workflow_call:",

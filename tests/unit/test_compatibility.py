@@ -47,7 +47,7 @@ def test_repository_compatibility_contracts_match() -> None:
 @pytest.mark.parametrize(
     ("source_index", "old", "new", "expected"),
     (
-        (0, 'ray: "2.56.1"', 'ray: "2.56.0"', "CI unit matrix"),
+        (0, 'ray: "2.57.0"', 'ray: "2.56.0"', "CI unit matrix"),
         (
             0,
             "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
@@ -55,7 +55,7 @@ def test_repository_compatibility_contracts_match() -> None:
             "full SHA",
         ),
         (1, "| 3.11 | 2.59.0 |", "| 3.14 | 2.59.0 |", "README matrix"),
-        (2, '"ray[data]>=2.55"', '"ray[data]>=2.55,<2.61"', "Ray dependency"),
+        (2, '"ray[data]>=2.57.0"', '"ray[data]>=2.57.0,<2.61"', "Ray dependency"),
         (
             2,
             '"Programming Language :: Python :: 3.13"',
@@ -64,7 +64,7 @@ def test_repository_compatibility_contracts_match() -> None:
         ),
         (
             3,
-            '_MIN_RAY = Version("2.55.0")',
+            '_MIN_RAY = Version("2.57.0")',
             '_MIN_RAY = Version("2.56.0")',
             "minimum Ray version",
         ),

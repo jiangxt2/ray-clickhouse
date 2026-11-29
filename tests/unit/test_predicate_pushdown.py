@@ -178,7 +178,7 @@ def test_decoder_rejects_unknown_children_and_bounded_traversal():
     assert compile_predicate(node, schema(), native=True) is None
 
 
-@pytest.mark.parametrize("version", ["2.55.0", "2.60.0", "3.0.0rc1"])
+@pytest.mark.parametrize("version", ["2.57.0", "2.60.0", "3.0.0rc1"])
 def test_predicate_capability_depends_on_public_interfaces(monkeypatch, version):
     monkeypatch.setattr(_compat, "_RAY_VERSION", version)
     monkeypatch.setattr(_compat, "_has_hooks", lambda hooks: True)

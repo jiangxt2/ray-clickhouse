@@ -105,8 +105,6 @@ jobs:
             > source-jobs.json
           expected_jobs=(
             "Resolve candidate commit"
-            "Python 3.12 / Ray 2.55.0"
-            "Python 3.12 / Ray 2.56.1"
             "Python 3.12 / Ray 2.57.0"
             "Python 3.12 / Ray 2.58.0"
             "Python 3.12 / Ray 2.59.0"

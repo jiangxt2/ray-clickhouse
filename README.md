@@ -300,15 +300,13 @@ zero-valued success. MaterializedView reads are not part of the supported capabi
 
 ## Compatibility
 
-`ray-clickhouse` requires Ray releases `>=2.55` on Python 3.10–3.13. The matrix below
+`ray-clickhouse` requires Ray releases `>=2.57.0` on Python 3.10–3.13. The matrix below
 lists the tested versions; newer versions must satisfy the same Ray API contracts.
 CI also checks the latest stable Ray release. Pandas is resolved through `ray[data]`; it is not an independent
 `ray-clickhouse` compatibility promise.
 
 | Python | Ray | Verification |
 | --- | --- | --- |
-| 3.12 | 2.55.0 | Unit and public-contract tests |
-| 3.12 | 2.56.1 | Unit and public-contract tests |
 | 3.12 | 2.57.0 | Unit and public-contract tests |
 | 3.12 | 2.58.0 | Unit and public-contract tests for the previous minor |
 | 3.12 | 2.59.0 | Unit, public-contract, package, and ClickHouse integration tests |

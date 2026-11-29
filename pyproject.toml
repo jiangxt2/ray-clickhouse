@@ -19,7 +19,7 @@ dependencies = [
     "clickhouse-connect[arrow]>=1.5,<1.6",
     "packaging>=20",
     "pyarrow>=19,<20",
-    "ray[data]>=2.55",
+    "ray[data]>=2.57.0",
     "typing-extensions>=4.12,<5",
 ]
 

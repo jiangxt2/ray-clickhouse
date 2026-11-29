@@ -1493,7 +1493,7 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.3,<10" },
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=6,<8" },
     { name = "pytest-timeout", marker = "extra == 'dev'", specifier = ">=2.3,<3" },
-    { name = "ray", extras = ["data"], specifier = ">=2.55" },
+    { name = "ray", extras = ["data"], specifier = ">=2.57.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = "==0.16.4" },
     { name = "twine", marker = "extra == 'dev'", specifier = ">=7,<8" },
     { name = "typing-extensions", specifier = ">=4.12,<5" },

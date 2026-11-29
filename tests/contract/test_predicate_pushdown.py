@@ -163,15 +163,11 @@ def test_ray_inherited_limit_filter_behavior_is_characterized_separately(
     native_dataset,
 ):
     base, _ = native_dataset
-    if not supports_predicate_pushdown():
-        # Verify older releases retain their read/filter behavior without
-        # asserting the new-version optimizer's inherited limit rule.
-        assert len(base.filter(expr=col("id") >= 17).take_all()) == 3
-        return
-    # Ray 2.58/2.59 move the expression before Limit even without connector
-    # support. This explicitly records inherited behavior, not authored order.
+    native_table = pa.table({"id": list(range(20)), "value": [None, 1, 2, 3] * 5})
+    native = ray.data.from_arrow(native_table.select(base.schema().names))
+    reference = native.limit(2).filter(expr=col("id") >= 17).take_all()
     result = base.limit(2).filter(expr=col("id") >= 17).take_all()
-    assert len(result) == 2 and all(row["id"] >= 17 for row in result)
+    assert result == reference
 
 
 @pytest.mark.parametrize("columns", [["value"], ["id"], []])

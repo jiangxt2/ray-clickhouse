@@ -16,7 +16,7 @@ from ray.data.datasource import Datasource, ReadTask
 from ray_clickhouse._errors import ConfigurationError
 from ray_clickhouse._predicates import PredicateNode
 
-_MIN_RAY = Version("2.55.0")
+_MIN_RAY = Version("2.57.0")
 _RAY_VERSION = ray.__version__
 
 
@@ -141,11 +141,11 @@ def ensure_supported_ray_version() -> None:
         version = Version(_RAY_VERSION)
     except InvalidVersion as exc:
         raise ConfigurationError(
-            f"Ray >=2.55 required; invalid version {_RAY_VERSION!r}"
+            f"Ray >=2.57.0 required; invalid version {_RAY_VERSION!r}"
         ) from exc
     if version < _MIN_RAY:
         raise ConfigurationError(
-            f"ray-clickhouse requires Ray >=2.55; found Ray {_RAY_VERSION!r}"
+            f"ray-clickhouse requires Ray >=2.57.0; found Ray {_RAY_VERSION!r}"
         )
 
 
@@ -160,7 +160,7 @@ def make_read_task(
     if "schema" not in parameters:
         raise ConfigurationError(
             "installed Ray ReadTask lacks required schema support within the "
-            "Ray >=2.55 dependency range"
+            "Ray >=2.57.0 dependency range"
         )
     kwargs: dict[str, Any] = {
         "read_fn": read_fn,

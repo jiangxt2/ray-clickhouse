@@ -5,13 +5,13 @@
 | Component | Supported range |
 | --- | --- |
 | Python | `>=3.10,<3.14` |
-| Ray | `>=2.55` |
+| Ray | `>=2.57.0` |
 | PyArrow | `>=19,<20` |
 | clickhouse-connect | `>=1.5,<1.6` with Arrow support |
 
-The package requires Ray `>=2.55`; CI checks the versions below and the latest stable Ray release. Versions outside the tested matrix must satisfy the same Ray API contracts. Pandas is resolved through `ray[data]` and is not an independent compatibility promise.
+The package requires Ray `>=2.57.0`; CI checks the versions below and the latest stable Ray release. Versions outside the tested matrix must satisfy the same Ray API contracts. Pandas is resolved through `ray[data]` and is not an independent compatibility promise.
 
-The single-node integration CI tests ClickHouse 26.8.1.2041 with Python 3.12, PyArrow 19, and Ray 2.59.0 or 2.60.0. Python 3.10–3.13 and Ray 2.55.0, 2.56.1, 2.57.0, 2.58.0, 2.59.0, and 2.60.0 are covered by the repository CI matrix.
+The single-node integration CI tests ClickHouse 26.8.1.2041 with Python 3.12, PyArrow 19, and Ray 2.59.0 or 2.60.0. Python 3.10–3.13 and Ray 2.57.0, 2.58.0, 2.59.0, and 2.60.0 are covered by the repository CI matrix.
 
 ## Public compatibility contract
 

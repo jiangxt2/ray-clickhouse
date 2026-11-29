@@ -2,7 +2,7 @@
 
 ## Unsupported Ray version
 
-Install Ray `>=2.55`. Check the compatibility matrix for tested versions and ensure the installed release provides the required Ray Data APIs.
+Install Ray `>=2.57.0`. Check the compatibility matrix for tested versions and ensure the installed release provides the required Ray Data APIs.
 
 ## Authentication and permission errors
 
