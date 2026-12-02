@@ -3,24 +3,23 @@ name = "ray-clickhouse"
 version = "1.2"
 description = "Ray Data read and append connector for ClickHouse physical tables"
 readme = "README.md"
-requires-python = ">=3.10,<3.14"
+requires-python = ">=3.12"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [{name = "jiangxt2"}]
 classifiers = [
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Typing :: Typed",
 ]
 dependencies = [
     "clickhouse-connect[arrow]>=1.5,<1.6",
     "packaging>=20",
-    "pyarrow>=19,<20",
+    "pyarrow",
     "ray[data]>=2.57.0",
-    "typing-extensions>=4.12,<5",
+    "typing-extensions>=4.12",
 ]
 
 [project.urls]
@@ -51,6 +50,10 @@ docs = [
 [build-system]
 requires = ["hatchling>=1.27,<2"]
 build-backend = "hatchling.build"
+
+[tool.uv]
+# Lock the Python versions covered by CI. Wheel compatibility follows dependency metadata.
+environments = ["python_version < '3.15'"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/ray_clickhouse"]

@@ -80,7 +80,7 @@ The initial profile supports exact integer comparisons (Int8–Int64 and
 UInt8–UInt32), Bool predicates, String equality/inequality, NULL tests, and
 complete AND/OR/NOT composition, including verified Nullable/LowCardinality
 wrappers. UInt64 NULL tests are supported; UInt64 comparisons to Python integers
-stay in Ray because Arrow 19 can fail when column values exceed Int64. Float,
+stay in Ray because Arrow's comparison can fail when column values exceed Int64. Float,
 Decimal, date/time, Enum, UUID, complex types, arithmetic, UDFs and IN/NOT IN remain
 Ray filters. Comparisons with None are not rewritten as NULL tests.
 
@@ -300,10 +300,10 @@ zero-valued success. MaterializedView reads are not part of the supported capabi
 
 ## Compatibility
 
-`ray-clickhouse` requires Ray releases `>=2.57.0` on Python 3.10–3.13. The matrix below
-lists the tested versions; newer versions must satisfy the same Ray API contracts.
-CI also checks the latest stable Ray release. Pandas is resolved through `ray[data]`; it is not an independent
-`ray-clickhouse` compatibility promise.
+`ray-clickhouse` requires Ray releases `>=2.57.0` and Python 3.12 or newer. The matrix below
+lists the tested versions. CI covers Python 3.12–3.14 and checks the latest stable Ray release.
+Pandas is resolved through `ray[data]`. PyArrow also follows the Ray Data and ClickHouse
+driver requirements.
 
 | Python | Ray | Verification |
 | --- | --- | --- |
@@ -311,9 +311,8 @@ CI also checks the latest stable Ray release. Pandas is resolved through `ray[da
 | 3.12 | 2.58.0 | Unit and public-contract tests for the previous minor |
 | 3.12 | 2.59.0 | Unit, public-contract, package, and ClickHouse integration tests |
 | 3.12 | 2.60.0 | Unit, public-contract, and ClickHouse integration tests |
-| 3.10 | 2.59.0 | Unit, public-contract, and wheel tests |
-| 3.11 | 2.59.0 | Unit, public-contract, and wheel tests |
 | 3.13 | 2.59.0 | Unit, public-contract, and wheel tests |
+| 3.14 | 2.59.0 | Unit, public-contract, and wheel tests |
 
 ## Development
 

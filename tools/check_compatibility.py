@@ -14,12 +14,11 @@ EXPECTED_MATRIX = (
     ("3.12", "2.58.0"),
     ("3.12", "2.59.0"),
     ("3.12", "2.60.0"),
-    ("3.10", "2.59.0"),
-    ("3.11", "2.59.0"),
     ("3.13", "2.59.0"),
+    ("3.14", "2.59.0"),
 )
-EXPECTED_PACKAGE_PYTHONS = ("3.10", "3.11", "3.12", "3.13")
-EXPECTED_PYTHON_RANGE = ">=3.10,<3.14"
+EXPECTED_PACKAGE_PYTHONS = ("3.12", "3.13", "3.14")
+EXPECTED_PYTHON_RANGE = ">=3.12"
 EXPECTED_RAY_RANGE = ">=2.57.0"
 
 _JOB_PATTERN_TEMPLATE = r"(?ms)^  {job}:\n(?P<body>.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)"
@@ -137,8 +136,10 @@ def validate_compatibility_texts(
         )
     if f"Ray releases `{EXPECTED_RAY_RANGE}`" not in readme:
         errors.append(f"README Ray range must be {EXPECTED_RAY_RANGE}")
-    if "Python 3.10–3.13" not in readme:
-        errors.append(f"README Python range must be {EXPECTED_PYTHON_RANGE}")
+    if "Python 3.12 or newer" not in readme or "Python 3.12–3.14" not in readme:
+        errors.append(
+            "README must declare Python >=3.12 and the Python 3.12–3.14 matrix"
+        )
     if '_MIN_RAY = Version("2.57.0")' not in compatibility_module:
         errors.append("compatibility module minimum Ray version must be 2.57.0")
 
