@@ -4,14 +4,14 @@
 
 | Component | Supported range |
 | --- | --- |
-| Python | `>=3.10,<3.14` |
+| Python | `>=3.12`, subject to dependency wheel availability and requirements |
 | Ray | `>=2.57.0` |
-| PyArrow | `>=19,<20` |
+| PyArrow | Resolved through the Ray Data and ClickHouse driver requirements |
 | clickhouse-connect | `>=1.5,<1.6` with Arrow support |
 
 The package requires Ray `>=2.57.0`; CI checks the versions below and the latest stable Ray release. Versions outside the tested matrix must satisfy the same Ray API contracts. Pandas is resolved through `ray[data]` and is not an independent compatibility promise.
 
-The single-node integration CI tests ClickHouse 26.8.1.2041 with Python 3.12, PyArrow 19, and Ray 2.59.0 or 2.60.0. Python 3.10–3.13 and Ray 2.57.0, 2.58.0, 2.59.0, and 2.60.0 are covered by the repository CI matrix.
+The single-node integration CI tests ClickHouse 26.8.1.2041 with Python 3.12 and Ray 2.59.0 or 2.60.0. The Ray 2.59.0 job uses the repository lock file, and the Ray 2.60.0 job resolves PyArrow at install time. The lock file covers the Python 3.12–3.14 test matrix.
 
 ## Public compatibility contract
 

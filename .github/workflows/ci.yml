@@ -78,11 +78,9 @@ jobs:
             ray: "2.59.0"
           - python: "3.12"
             ray: "2.60.0"
-          - python: "3.10"
-            ray: "2.59.0"
-          - python: "3.11"
-            ray: "2.59.0"
           - python: "3.13"
+            ray: "2.59.0"
+          - python: "3.14"
             ray: "2.59.0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -362,10 +360,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - python: "3.10"
-          - python: "3.11"
           - python: "3.12"
           - python: "3.13"
+          - python: "3.14"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -5,7 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from tools.check_compatibility import run_checks, validate_compatibility_texts
+from tools.check_compatibility import (
+    EXPECTED_MATRIX,
+    EXPECTED_PACKAGE_PYTHONS,
+    run_checks,
+    validate_compatibility_texts,
+)
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
@@ -44,6 +49,19 @@ def test_repository_compatibility_contracts_match() -> None:
     assert run_checks() == []
 
 
+def test_release_workflow_requires_current_python_matrix() -> None:
+    release_workflow = (
+        REPOSITORY_ROOT / ".github" / "workflows" / "release.yml"
+    ).read_text(encoding="utf-8")
+    jobs = re.findall(r'^ +"(Python [^"\n]+)"$', release_workflow, re.MULTILINE)
+    expected_jobs = [
+        *(f"Python {python} / Ray {ray}" for python, ray in EXPECTED_MATRIX),
+        "Python 3.12 / latest stable Ray",
+        *(f"Python {python} package smoke" for python in EXPECTED_PACKAGE_PYTHONS),
+    ]
+    assert sorted(jobs) == sorted(expected_jobs)
+
+
 @pytest.mark.parametrize(
     ("source_index", "old", "new", "expected"),
     (
@@ -54,12 +72,18 @@ def test_repository_compatibility_contracts_match() -> None:
             "actions/checkout@v7",
             "full SHA",
         ),
-        (1, "| 3.11 | 2.59.0 |", "| 3.14 | 2.59.0 |", "README matrix"),
+        (1, "| 3.13 | 2.59.0 |", "| 3.11 | 2.59.0 |", "README matrix"),
+        (
+            2,
+            'requires-python = ">=3.12"',
+            'requires-python = ">=3.12,<3.15"',
+            "requires-python",
+        ),
         (2, '"ray[data]>=2.57.0"', '"ray[data]>=2.57.0,<2.61"', "Ray dependency"),
         (
             2,
             '"Programming Language :: Python :: 3.13"',
-            '"Programming Language :: Python :: 3.14"',
+            '"Programming Language :: Python :: 3.15"',
             "Python classifiers",
         ),
         (
@@ -85,8 +109,8 @@ def test_compatibility_checker_rejects_drift(
 def test_compatibility_checker_rejects_package_python_drift() -> None:
     workflow, readme, pyproject, compatibility_module = _repository_texts()
     prefix, package_job = workflow.split("  package-smoke:\n", 1)
-    assert '- python: "3.11"' in package_job
-    package_job = package_job.replace('- python: "3.11"', '- python: "3.14"', 1)
+    assert '- python: "3.13"' in package_job
+    package_job = package_job.replace('- python: "3.13"', '- python: "3.11"', 1)
 
     errors = validate_compatibility_texts(
         prefix + "  package-smoke:\n" + package_job,
@@ -101,9 +125,9 @@ def test_compatibility_checker_rejects_package_python_drift() -> None:
 def test_compatibility_checker_rejects_extra_python_classifier() -> None:
     workflow, readme, pyproject, compatibility_module = _repository_texts()
     pyproject = pyproject.replace(
-        '    "Programming Language :: Python :: 3.13",\n',
-        '    "Programming Language :: Python :: 3.13",\n'
         '    "Programming Language :: Python :: 3.14",\n',
+        '    "Programming Language :: Python :: 3.14",\n'
+        '    "Programming Language :: Python :: 3.15",\n',
     )
 
     errors = validate_compatibility_texts(
